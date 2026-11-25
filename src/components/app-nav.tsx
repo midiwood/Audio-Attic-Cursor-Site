@@ -9,6 +9,7 @@ import {
   catalogBrowseHref,
   subscribeCatalogFilterQuery,
 } from "@/lib/catalog-filter-storage";
+import { APP_VERSION } from "@/lib/app-version";
 
 const NAV_STORAGE_KEY = "attic-nav-open";
 const NAV_WIDTH_OPEN = "14rem";
@@ -567,6 +568,12 @@ export function AppNav({
             </button>
           </>
         )}
+        <p
+          className="mt-2 px-1 text-[10px] tabular-nums tracking-wide text-[var(--ink-dim)]"
+          title={`Audio Attic ${APP_VERSION}`}
+        >
+          v{APP_VERSION}
+        </p>
       </div>
     </div>
   );
@@ -622,6 +629,12 @@ export function AppNav({
             )}
           </Link>
         ) : null}
+        <p
+          className="mt-2 text-[9px] tabular-nums tracking-wide text-[var(--ink-dim)]"
+          title={`Audio Attic ${APP_VERSION}`}
+        >
+          v{APP_VERSION}
+        </p>
       </div>
     </div>
   );
