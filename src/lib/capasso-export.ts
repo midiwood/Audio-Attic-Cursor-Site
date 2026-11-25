@@ -14,12 +14,12 @@ import { toTrackListItem } from "@/lib/track-list-item";
 
 const TEMPLATE_PATH = path.join(
   process.cwd(),
-  "data/templates/PRODUCTION-MUSIC-TEMPLATE.xlsx",
+  "data/templates/SWI-SHORT-FORM-TEMPLATE-Ver-2.0.xlsx",
 );
 const DATA_START_ROW = 2;
 
 /**
- * Fill the Capasso production-music workbook — one row per track.
+ * Fill the Capasso SWI short-form workbook — one row per track.
  * COPYRIGHT_SHARE is the house publisher split (100% / number of publishers).
  */
 export async function buildCapassoWorkbookBuffer(
@@ -31,13 +31,13 @@ export async function buildCapassoWorkbookBuffer(
   if (!submission.trackIds.length) throw new Error("Submission has no tracks");
 
   if (!fs.existsSync(TEMPLATE_PATH)) {
-    throw new Error("Capasso production-music template missing — place file in data/templates/");
+    throw new Error("Capasso SWI short-form template missing — place file in data/templates/");
   }
 
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(TEMPLATE_PATH);
-  const sheet = workbook.getWorksheet("SHEET") || workbook.worksheets[0];
-  if (!sheet) throw new Error("No worksheet found in Capasso production-music template");
+  const sheet = workbook.getWorksheet("Sheet1") || workbook.worksheets[0];
+  if (!sheet) throw new Error("No worksheet found in Capasso SWI short-form template");
 
   const trackRows = getTracksByIds(submission.trackIds);
   const byId = new Map(trackRows.map((t) => [t.id, t]));
@@ -57,21 +57,16 @@ export async function buildCapassoWorkbookBuffer(
     }
 
     const writer = capassoWriterRowFields(readiness, profile);
-    const duration = (track.duration || "").trim();
     const row = sheet.getRow(rowIndex);
     row.getCell(1).value = track.id;
     row.getCell(4).value = readiness.title;
-    if (duration) row.getCell(5).value = duration;
+    if (readiness.artist) row.getCell(5).value = readiness.artist;
     if (writer.ipi) row.getCell(6).value = writer.ipi;
     if (writer.lastName) row.getCell(7).value = writer.lastName;
     if (writer.firstName) row.getCell(8).value = writer.firstName;
     row.getCell(9).value = readiness.publisherShare;
-    if (profile.houseName) {
-      row.getCell(10).value = profile.houseName;
-      row.getCell(11).value = profile.houseName;
-    }
-    row.getCell(12).value = profile.caaNumber;
-    row.getCell(13).value = profile.houseName;
+    row.getCell(10).value = profile.caaNumber;
+    row.getCell(11).value = profile.houseName;
     row.commit();
     rowIndex += 1;
   }
