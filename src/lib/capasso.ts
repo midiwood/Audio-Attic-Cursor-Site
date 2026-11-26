@@ -25,10 +25,10 @@ export function parseCapassoFilter(value: string | null | undefined): CapassoFil
   return "all";
 }
 
-/** Capasso SWI is for licensed catalog works — not Clear or Personal. */
+/** Capasso SWI is for licensed catalog works — not Clear, Personal, or On Hold. */
 export function isCapassoEligibleLicense(license: string | null | undefined): boolean {
   const status = normalizeLicenseStatus(license);
-  return status === "library" || status === "exclusive" || status === "hold";
+  return status === "library" || status === "exclusive";
 }
 
 export type CapassoProProfile = {
@@ -278,7 +278,7 @@ export function assessCapassoReadiness(
 
   if (!title) missing.push("title");
   if (!isCapassoEligibleLicense(track.license)) {
-    missing.push("license must be Library, Exclusive, or On Hold (not Clear or Personal)");
+    missing.push("license must be Library or Exclusive (not Clear, Personal, or On Hold)");
   }
   if (!house) missing.push("house publisher (Admin → Publisher / PRO)");
   else if (!isHousePublisher(publisher, house)) {

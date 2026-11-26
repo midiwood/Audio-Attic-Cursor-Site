@@ -166,9 +166,9 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           </h1>
           <p className="mt-1 hidden text-sm text-[var(--ink-dim)] lg:block">
             {prepareSociety === "capasso"
-              ? "House-published Library, Exclusive, and On Hold tracks not yet submitted to Capasso — select Ready tracks to export an SWI."
+              ? "House-published Library and Exclusive tracks not yet submitted to Capasso — select Ready tracks to export an SWI. On Hold stays out."
               : prepareSociety === "samro"
-                ? "Licensed tracks not yet submitted to SAMRO — select Ready tracks (one publisher) to export a form."
+                ? "Licensed tracks not yet submitted to SAMRO — select Ready tracks (one publisher) to export a form. On Hold stays out."
               : subscriber
                 ? "Listen and shortlist available tracks."
                 : "Filter, listen, and shortlist tracks for licensing."}

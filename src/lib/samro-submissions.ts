@@ -11,6 +11,7 @@ import { attachSamroComposerSlots } from "@/lib/composers";
 import { getTracksByIds } from "@/lib/queries";
 import {
   assessSamroReadiness,
+  isSamroEligibleLicense,
   type SamroProProfile,
   type SamroReadiness,
 } from "@/lib/samro";
@@ -189,6 +190,14 @@ export function prepareSamroTracks(
     readiness: assessSamroReadiness(track, profile),
     project: (track.project || "").trim() || null,
   }));
+
+  const onHold = rows.filter((row) => !isSamroEligibleLicense(row.license));
+  if (onHold.length) {
+    return {
+      ok: false,
+      error: "SAMRO export excludes On Hold tracks",
+    };
+  }
 
   const incomplete = prepared.filter((p) => !p.readiness.ready);
   if (incomplete.length) {

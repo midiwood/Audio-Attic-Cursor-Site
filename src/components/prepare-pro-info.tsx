@@ -99,10 +99,11 @@ function SamroCriteria() {
       <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--ink-muted)]">
         <li>Are not in trash</li>
         <li>Have not been submitted to SAMRO</li>
+        <li>Are not On Hold</li>
         <li>Have at least one active license deal (license history)</li>
       </ul>
       <p className="mt-2 text-xs leading-relaxed text-[var(--ink-dim)]">
-        License status (Library, Exclusive, Clear) is not used. Ready / Incomplete is
+        On Hold tracks stay out of SAMRO until the hold is lifted. Ready / Incomplete is
         separate — incomplete tracks still appear, but export needs title, duration,
         publisher, first publication date, composer IPIs, and perf shares totaling 100%.
         One publisher per form.
@@ -120,7 +121,7 @@ function CapassoCriteria() {
       <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--ink-muted)]">
         <li>Are not in trash</li>
         <li>Have not been submitted to Capasso</li>
-        <li>Are Library, Exclusive, or On Hold (not Clear or Personal)</li>
+        <li>Are Library or Exclusive (not Clear, Personal, or On Hold)</li>
         <li>List the house publisher (co-published tracks included)</li>
       </ul>
       <p className="mt-2 text-xs leading-relaxed text-[var(--ink-dim)]">

@@ -210,7 +210,7 @@ export function prepareCapassoTracks(
   if (wrongLicense.length) {
     return {
       ok: false,
-      error: "Capasso export excludes Clear and Personal tracks",
+      error: "Capasso export excludes Clear, Personal, and On Hold tracks",
     };
   }
 

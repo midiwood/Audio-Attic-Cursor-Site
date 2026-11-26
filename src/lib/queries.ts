@@ -33,9 +33,9 @@ export type TrackFilters = {
   instrument?: string[];
   attribute?: string[];
   license?: "available" | "clear" | "library" | "exclusive" | "hold" | "personal" | "all";
-  /** Staff-only: SAMRO PRO submission. `prepare` = licensed ∩ not submitted. */
+  /** Staff-only: SAMRO PRO submission. `prepare` = licensed ∩ not On Hold ∩ not submitted. */
   samro?: "yes" | "no" | "prepare" | "all";
-  /** Staff-only: Capasso SWI. `prepare` = house-published Library/Exclusive/On Hold ∩ not submitted. */
+  /** Staff-only: Capasso SWI. `prepare` = house-published Library/Exclusive ∩ not submitted. */
   capasso?: "yes" | "no" | "prepare" | "all";
   /** Staff-only: publisher name (co-publishers counted separately), or `none` for blank. */
   publisher?: string;
@@ -503,9 +503,12 @@ function buildWhere(filters: TrackFilters): SQL | undefined {
       sql`lower(trim(coalesce(${tracks.samro}, ''))) NOT IN ('yes', 'y', 'true', '1')`,
     );
   } else if (filters.samro === "prepare") {
-    // Licensed (active license history) and not yet submitted to SAMRO.
+    // Licensed (active license history), not On Hold, and not yet submitted to SAMRO.
     clauses.push(
       sql`lower(trim(coalesce(${tracks.samro}, ''))) NOT IN ('yes', 'y', 'true', '1')`,
+    );
+    clauses.push(
+      sql`lower(trim(coalesce(${tracks.license}, ''))) NOT IN ('on hold', 'hold')`,
     );
     clauses.push(
       sql`${tracks.id} IN (
@@ -532,9 +535,7 @@ function buildWhere(filters: TrackFilters): SQL | undefined {
       sql`lower(trim(coalesce(${tracks.license}, ''))) IN (
         'library',
         'library [available]',
-        'exclusive',
-        'on hold',
-        'hold'
+        'exclusive'
       )`,
     );
     if (!house) {

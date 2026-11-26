@@ -1,6 +1,6 @@
 /** SAMRO PRO submission flag and Prepare PRO helpers. Client-safe — no DB imports. */
 
-import { formatDisplayTitle } from "@/lib/tracks";
+import { formatDisplayTitle, normalizeLicenseStatus } from "@/lib/tracks";
 import type { TrackListItem } from "@/lib/track-list-item";
 
 export function isSamroSubmitted(value: string | null | undefined): boolean {
@@ -13,6 +13,11 @@ export type SamroFilter = "yes" | "no" | "prepare" | "all";
 export function parseSamroFilter(value: string | null | undefined): SamroFilter {
   if (value === "yes" || value === "no" || value === "prepare") return value;
   return "all";
+}
+
+/** On Hold tracks stay out of SAMRO until the hold is lifted. */
+export function isSamroEligibleLicense(license: string | null | undefined): boolean {
+  return normalizeLicenseStatus(license) !== "hold";
 }
 
 export type SamroProProfile = {
@@ -240,6 +245,9 @@ export function assessSamroReadiness(
   if (!parts) missing.push("duration");
   if (!publisher) missing.push("publisher");
   if (!firstPub) missing.push("first publication date");
+  if (!isSamroEligibleLicense(track.license)) {
+    missing.push("license is On Hold — not used for SAMRO until the hold is lifted");
+  }
   validateComposerSlots(composerSlots, missing);
 
   return {
