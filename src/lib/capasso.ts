@@ -9,6 +9,9 @@ export const CAPASSO_PR_SOC = "SAMRO";
 export const CAPASSO_MR_SOC = "CAPASSO";
 export const CAPASSO_TERRITORY = "2WL";
 export const CAPASSO_WRITER_ROLE = "C";
+export const CAPASSO_LABEL_NAME = "phonographic";
+export const CAPASSO_LIBRARY_NAME = "phonographic";
+export const CAPASSO_ADM_TERRITORY_LABEL = "Capasso";
 
 export function isCapassoSubmitted(value: string | null | undefined): boolean {
   const v = (value || "").trim().toLowerCase();
@@ -128,48 +131,115 @@ export function formatCapassoPublisherShare(share: number): string {
   return `${text}%`;
 }
 
-function houseWriterCae(
-  writers: CapassoWriter[],
-  profile?: CapassoProProfile,
-): string {
-  const mine = (profile?.ipiNumber || "").trim();
-  if (mine && writers.some((w) => w.ipi === mine)) return mine;
-  const fromTrack = writers.find((w) => w.ipi)?.ipi || "";
-  return mine || fromTrack;
+/** Catalog `m:ss` / `mm:ss` → `HH:MM:SS` (e.g. 1:25 → 00:01:25). */
+export function formatCapassoDuration(raw: string | null | undefined): string {
+  const text = String(raw || "").trim();
+  if (!text || text === "0") return "";
+  const parts = text.split(":").map((part) => Number.parseInt(part, 10));
+  if (!parts.length || parts.some((n) => !Number.isFinite(n) || n < 0)) return "";
+  let hours = 0;
+  let minutes = 0;
+  let seconds = 0;
+  if (parts.length === 3) {
+    [hours, minutes, seconds] = parts;
+  } else if (parts.length === 2) {
+    [minutes, seconds] = parts;
+  } else {
+    seconds = parts[0];
+  }
+  const total = hours * 3600 + minutes * 60 + seconds;
+  if (!Number.isFinite(total) || total < 0) return "";
+  const hh = Math.floor(total / 3600);
+  const mm = Math.floor((total % 3600) / 60);
+  const ss = Math.round(total % 60);
+  return [hh, mm, ss].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
-/** One SWI writer block per track — names stay together; share is publisher split. */
-export function capassoWriterRowFields(
-  readiness: CapassoReadiness,
+function isHouseWriter(writer: CapassoWriter, profile?: CapassoProProfile): boolean {
+  const house = (profile?.houseName || "").trim().toLowerCase();
+  const ipi = (profile?.ipiNumber || "").trim();
+  if (ipi && writer.ipi === ipi) return true;
+  if (house && writer.name.trim().toLowerCase() === house) return true;
+  return false;
+}
+
+/** House writer first; remaining writers stay in catalog order. */
+export function orderCapassoWriters(
+  writers: CapassoWriter[],
   profile?: CapassoProProfile,
-): {
+): CapassoWriter[] {
+  const named = writers.filter((w) => w.name.trim());
+  const houseIndex = named.findIndex((w) => isHouseWriter(w, profile));
+  if (houseIndex <= 0) return named;
+  return [named[houseIndex], ...named.slice(0, houseIndex), ...named.slice(houseIndex + 1)];
+}
+
+export type CapassoSheetRow = {
+  songCode: string;
+  title: string;
+  duration: string;
   lastName: string;
   firstName: string;
-  ipi: string;
-} {
-  const writers = readiness.writers.filter((w) => w.name.trim());
-  const ipi = houseWriterCae(writers, profile);
-  if (writers.length === 1) {
-    const writer = writers[0];
-    return {
-      lastName: writer.lastName || writer.name,
-      firstName: writer.firstName,
-      ipi: writer.ipi || ipi,
-    };
+  copyrightShare: number;
+  /** First row of a work — CCA, label, library, ADM fields. */
+  primary: boolean;
+};
+
+/**
+ * One primary row per track; extra sparse rows for other writers on a royalty split.
+ * Extra rows keep the same song code and only title, duration, writer names, share.
+ */
+export function capassoSheetRows(
+  trackId: string,
+  durationRaw: string | null | undefined,
+  readiness: CapassoReadiness,
+  profile: CapassoProProfile,
+): CapassoSheetRow[] {
+  const duration = formatCapassoDuration(durationRaw);
+  const writers = orderCapassoWriters(readiness.writers, profile);
+  const people: Array<{ firstName: string; lastName: string; share: number }> =
+    writers.length > 0
+      ? writers.map((writer) => ({
+          firstName: writer.firstName,
+          lastName: writer.lastName || writer.name,
+          share:
+            Number.isFinite(writer.copyrightShare) && writer.copyrightShare > 0
+              ? writer.copyrightShare
+              : readiness.publisherShare,
+        }))
+      : [
+          {
+            ...splitWriterName(readiness.artist),
+            share: readiness.publisherShare || 100,
+          },
+        ];
+
+  if (people.length === 1 && readiness.publisherCount > 1) {
+    const house = profile.houseName.trim().toLowerCase();
+    const others = readiness.publisherNames.filter(
+      (name) => name.trim().toLowerCase() !== house,
+    );
+    const share = readiness.publisherShare || 100 / readiness.publisherCount;
+    people[0] = { ...people[0], share };
+    for (const name of others) {
+      const split = splitWriterName(name);
+      people.push({
+        firstName: split.firstName,
+        lastName: split.lastName || name,
+        share,
+      });
+    }
   }
-  if (writers.length > 1) {
-    return {
-      lastName: writers.map((w) => w.name.trim()).join(" / "),
-      firstName: "",
-      ipi,
-    };
-  }
-  const fallback = splitWriterName(readiness.artist);
-  return {
-    lastName: fallback.lastName || readiness.artist.trim(),
-    firstName: fallback.firstName,
-    ipi,
-  };
+
+  return people.map((person, index) => ({
+    songCode: trackId,
+    title: readiness.title,
+    duration,
+    lastName: person.lastName,
+    firstName: person.firstName,
+    copyrightShare: person.share,
+    primary: index === 0,
+  }));
 }
 
 function writersFromSlots(slots: SamroComposerSlot[]): CapassoWriter[] {
